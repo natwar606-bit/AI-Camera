@@ -1,7 +1,6 @@
 package com.imagecapture.core.camera.internal
 
 import android.content.Context
-import androidx.camera.core.CameraState
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
@@ -9,6 +8,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.imagecapture.core.camera.CameraController
+import com.imagecapture.core.camera.di.IoDispatcher
 import com.imagecapture.core.camera.di.MainDispatcher
 import com.imagecapture.core.camera.log.CameraLogger
 import com.imagecapture.core.camera.storage.ImageStorage
@@ -40,6 +40,7 @@ internal class DefaultCameraController @Inject constructor(
     @ApplicationContext private val context: Context,
     private val imageStorage: ImageStorage,
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : CameraController {
 
     private val preview: Preview = Preview.Builder().build()
@@ -58,13 +59,12 @@ internal class DefaultCameraController @Inject constructor(
             val provider = awaitCameraProvider()
             provider.unbindAll()
             preview.setSurfaceProvider(surfaceProvider)
-            val camera = provider.bindToLifecycle(
+            provider.bindToLifecycle(
                 lifecycleOwner,
                 lensFacing.toCameraSelector(),
                 preview,
                 imageCapture,
             )
-            observeCameraState(camera.cameraInfo.cameraState)
             CameraLogger.i(COMPONENT, "Bound camera use cases for lens=$lensFacing")
         }.onFailure { throwable ->
             CameraLogger.e(COMPONENT, "Failed to bind camera use cases", throwable)
@@ -72,7 +72,7 @@ internal class DefaultCameraController @Inject constructor(
     }
 
     override suspend fun capture(): CaptureResult {
-        val pending = imageStorage.newOutputOptions()
+        val pending = withContext(ioDispatcher) { imageStorage.newOutputOptions() }
         return suspendCancellableCoroutine { continuation ->
             imageCapture.takePicture(
                 pending.options,
@@ -108,6 +108,9 @@ internal class DefaultCameraController @Inject constructor(
 
     override fun unbind() {
         cameraProvider?.unbindAll()
+        // Release the surface provider so a Singleton controller never retains a
+        // destroyed PreviewView (and its Activity context) after the screen is gone.
+        preview.setSurfaceProvider(null)
         CameraLogger.d(COMPONENT, "Unbound all camera use cases")
     }
 
@@ -126,12 +129,6 @@ internal class DefaultCameraController @Inject constructor(
                 },
                 ContextCompat.getMainExecutor(context),
             )
-        }
-    }
-
-    private fun observeCameraState(cameraState: androidx.lifecycle.LiveData<CameraState>) {
-        cameraState.value?.error?.let { error ->
-            CameraLogger.w(COMPONENT, "Camera reported state error code=${error.code}")
         }
     }
 

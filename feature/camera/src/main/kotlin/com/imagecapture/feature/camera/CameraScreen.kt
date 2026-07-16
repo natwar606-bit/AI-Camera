@@ -79,7 +79,7 @@ fun CameraScreen(
         )
     } else {
         CameraPermissionRationale(
-            permanentlyDenied = permissionState.hasRequested,
+            permanentlyDenied = permissionState.isPermanentlyDenied,
             onRequestPermission = permissionState.requestPermission,
             modifier = modifier,
         )

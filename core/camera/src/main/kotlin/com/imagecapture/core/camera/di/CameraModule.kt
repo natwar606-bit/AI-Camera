@@ -35,5 +35,9 @@ internal abstract class CameraModule {
         @Provides
         @MainDispatcher
         fun provideMainDispatcher(): CoroutineDispatcher = Dispatchers.Main
+
+        @Provides
+        @IoDispatcher
+        fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
     }
 }

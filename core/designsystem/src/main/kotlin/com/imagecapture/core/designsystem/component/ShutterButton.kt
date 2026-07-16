@@ -13,8 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.imagecapture.core.designsystem.theme.ShutterRing
 import com.imagecapture.core.designsystem.theme.ShutterWhite
@@ -43,8 +44,14 @@ fun ShutterButton(
             .size(76.dp)
             .clip(CircleShape)
             .border(width = 4.dp, color = ShutterRing, shape = CircleShape)
+            .clickable(
+                enabled = clickable,
+                role = Role.Button,
+                onClickLabel = "Capture photo",
+                onClick = onClick,
+            )
             .padding(6.dp)
-            .clearAndSetSemantics { contentDescription = "Capture photo" },
+            .semantics { contentDescription = "Capture photo" },
         contentAlignment = Alignment.Center,
     ) {
         if (isCapturing) {
@@ -58,8 +65,7 @@ fun ShutterButton(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(if (clickable) ShutterWhite else Color.Gray)
-                    .clickable(enabled = clickable, onClick = onClick),
+                    .background(if (clickable) ShutterWhite else Color.Gray),
             )
         }
     }
